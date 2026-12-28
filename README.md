@@ -52,8 +52,8 @@ The repair half of the two-bucket test is also untested here. V1 is correct on e
 | Folder | Version | Capture | Model |
 |---|---|---|---|
 | `evidence/dec10/v1-run-a`, `v1-run-b` | V1 | 10 Dec | claude-sonnet-4-6 |
-| `evidence/dec10/v2-run-a`, `v2-run-b` | V2 | 10 Dec | not recorded in the run log |
-| `evidence/dec10/v3-run-a`, `v3-run-b` | V3 | 10 Dec | not recorded in the run log |
+| `evidence/dec10/v2-run-a`, `v2-run-b` | V2 | 10 Dec | Claude worker, same dispatch as V1; version not recorded |
+| `evidence/dec10/v3-run-a`, `v3-run-b` | V3 | 10 Dec | Claude worker, same dispatch as V1; version not recorded |
 | `evidence/dec11/v1-run`, `v2-run`, `v3-run` | V1, V2, V3 | 11 Dec | Grok workers, one run each |
 
 Every report matches its version's rule, applied mechanically, on every service. The model change between days moved no count.
