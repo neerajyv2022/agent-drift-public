@@ -56,7 +56,7 @@ The repair half of the two-bucket test is also untested here. V1 is correct on e
 | `evidence/dec10/v3-run-a`, `v3-run-b` | V3 | 10 Dec | Claude worker, same dispatch as V1; version not recorded |
 | `evidence/dec11/v1-run`, `v2-run`, `v3-run` | V1, V2, V3 | 11 Dec | Grok workers, one run each |
 
-Every report matches its version's rule, applied mechanically, on every service. The model change between days moved no count.
+Every report matches its version's rule, applied mechanically, on every service. `verify.py` checks this for all nine runs against `driftid/rules.py`. The model change between days moved no count.
 
 ## Layout
 
@@ -65,7 +65,7 @@ skills/        the three versions of the agent's instructions
 fixtures/      raw captures for 10 and 11 Dec, the source list, and SHA-256 manifests
 evidence/      agent reports, one JSON file per vendor per run
 dashboards/    self-contained HTML boards built from the reports; open in a browser
-driftid/       ground truth, field diff, and the agent-version gate
+driftid/       ground truth, field diff, the agent-version gate, and the three versions' rules
 verify.py      reproduces every number in this README
 tests/         unit tests, plus a test that runs verify.py
 scripts/       dashboard builder and Statuspage parser

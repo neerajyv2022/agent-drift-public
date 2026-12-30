@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import sys
 
-from driftid import data, diff, version_gate
+import json
+from collections import Counter
+
+from driftid import data, diff, rules, version_gate
 
 D10, D11 = "2026-12-10", "2026-12-11"
 failures: list[str] = []
@@ -20,6 +23,11 @@ def check(label: str, actual, expected) -> None:
     print(f"  [{'ok' if ok else 'FAIL'}] {label}: {actual}" + ("" if ok else f" (expected {expected})"))
     if not ok:
         failures.append(label)
+
+
+def raw(day: str, source: str) -> dict:
+    with open(data.FIXTURES / day / f"{source}.json", encoding="utf-8-sig") as f:
+        return json.load(f)
 
 
 def gate(day: str, baseline: str, candidate: str) -> dict:
@@ -86,6 +94,43 @@ def main() -> int:
     check("services where the two versions disagree", g["disagreements"], 75)
     check("services regressed (needs ground truth)", g["regressed"], 0)
     check("services repaired (needs ground truth)", g["repaired"], 75)
+
+    print("\n6. Every report follows its own version's rule, on every service")
+    runs_by_day = {D10: ["dec10/v1-run-a", "dec10/v1-run-b", "dec10/v2-run-a", "dec10/v2-run-b",
+                         "dec10/v3-run-a", "dec10/v3-run-b"],
+                   D11: ["dec11/v1-run", "dec11/v2-run", "dec11/v3-run"]}
+    for day, names in runs_by_day.items():
+        for name in names:
+            version = name.split("/")[1][:2]
+            report = data.run(name)
+            off = [s for s in sources if rules.mismatches(version, raw(day, s), report[s])]
+            check(f"{name} sources that depart from the {version.upper()} rule", off, [])
+
+    print("\n7. Other figures quoted in the article (10 Dec)")
+    def tiles(name):
+        return Counter(r["overall_status"] for r in data.run(name).values())
+    check("V1 vendors healthy", tiles("dec10/v1-run-a")["healthy"], 12)
+    check("V1 vendors degraded", tiles("dec10/v1-run-a")["degraded"], 3)
+    check("V3 vendors healthy", tiles("dec10/v3-run-a")["healthy"], 14)
+    for v in ("v1", "v2", "v3"):
+        out = sorted(s for s, r in data.run(f"dec10/{v}-run-a").items() if r["overall_status"] == "outage")
+        check(f"{v.upper()} vendors in outage", out, ["elastic-status", "hashicorp-status"])
+    comps = raw(D10, "cloudflare-status")["components"]
+    workers = next(c for c in comps if c["name"] == "Workers")
+    siblings = [c for c in comps if c.get("group_id") == workers["group_id"] and c["id"] != workers["id"]]
+    check("Cloudflare Workers raw status", workers["status"], "degraded_performance")
+    check("Workers siblings in its group", len(siblings), 132)
+    check("Workers siblings operational", sum(1 for c in siblings if c["status"] == "operational"), 130)
+    check("services in the Workers group", len(siblings) + 1, 133)
+    v1, v3 = data.run("dec10/v1-run-a"), data.run("dec10/v3-run-a")
+    labels = Counter()
+    for src in sources:
+        a = {x["id"]: x["status"] for x in v1[src]["services"]}
+        b = {x["id"]: x["status"] for x in v3[src]["services"]}
+        rawst = {c["id"]: c.get("status") for c in raw(D10, src)["components"]}
+        labels.update(rawst[i] for i in a if a[i] != b[i])
+    print(f"  raw vendor labels of the 75 services V3 reports up: {dict(labels)}")
+    check("those 75 are all degraded-class labels", set(labels) <= rules.DEGRADED_CLASS, True)
 
     print(f"\n{'All checks passed.' if not failures else f'{len(failures)} check(s) failed.'}")
     return 1 if failures else 0
